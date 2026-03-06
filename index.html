@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Laboratorio Interactivo · Superficies Cuádricas</title>
+  <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist@2.24.1/plotly.min.js"></script>
+  <script>
+    // Fallback if primary CDN fails
+    if (typeof Plotly === 'undefined') {
+      document.write('<script src="https://cdn.plot.ly/plotly-2.24.1.min.js"><\/script>');
+    }
+  </script>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$','$'],['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+      chtml: { matchFontHeight: false },
+      startup: { typeset: false }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --blue:      #004a99;
+      --blue-dark: #003068;
+      --blue-mid:  #1565c0;
+      --yellow:    #fbc02d;
+      --yellow-lt: #fff8e1;
+      --bg:        #eef1f6;
+      --panel:     #ffffff;
+      --border:    #dce4ed;
+      --text:      #1a2535;
+      --muted:     #5a6e85;
+      --code-bg:   #0d1b2a;
+      --code-fg:   #64d8ff;
+      --green:     #1b6e3d;
+      --green-bg:  #e8f5ee;
+      --green-bdr: #a5d6b8;
+      --orange:    #e65100;
+      --orange-bg: #fff3e0;
+      --orange-bdr:#ffcc80;
+      --red:       #c62828;
+      --tanplane:  #ff8f00;
+      --grad:      #d81b60;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { height: 100%; }
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 100vh;
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue) 100%);
+      color: #fff;
+      padding: 10px 20px;
+      border-bottom: 3px solid var(--yellow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 12px rgba(0,0,0,.25);
+    }
+    header .hd-left { display: flex; flex-direction: column; gap: 2px; }
+    header .title { font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -.3px; }
+    header .subtitle { font-size: 13px; opacity: .88; font-weight: 400; }
+    header .subtitle strong { font-weight: 700; }
+    header .hd-badge {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffe082;
+      white-space: nowrap;
+    }
+
+    /* ── LAYOUT ── */
+    .main { display: flex; flex: 1; overflow: hidden; min-height: 0; }
+    #sidebar {
+      width: 400px;
+      min-width: 340px;
+      flex-shrink: 0;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      overflow-y: scroll;
+      overflow-x: hidden;
+      padding: 14px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 100%;
+    }
+    #plotWrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    #plot { flex: 1; background: #fff; }
+
+    /* ── POINT BAR ── */
+    #bigPointBar {
+      background: linear-gradient(90deg, #e8f0fe 0%, #f0f4ff 100%);
+      border-bottom: 2px solid #c5d4f7;
+      padding: 10px 18px;
+      font-size: 22px;
+      font-weight: 800;
+      color: #003c7d;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    #bigPointBar .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--red); flex-shrink: 0; display: none; }
+    #bigPointBar.has-point .dot { display: block; }
+    #bigPointBar .coords { font-family: 'IBM Plex Mono', monospace; font-size: 20px; }
+
+    /* ── CARDS / GROUPS ── */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .card-header {
+      background: linear-gradient(90deg, #f5f8ff 0%, #fafbff 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-radius: 14px 14px 0 0;
+    }
+    .card-header .ch-title {
+      font-size: .92rem;
+      font-weight: 800;
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-header .ch-title .icon { font-size: 15px; }
+    .card-body { padding: 12px 13px; display: flex; flex-direction: column; gap: 8px; }
+    .hint { font-size: .78rem; color: var(--muted); line-height: 1.45; }
+
+    /* ── SURFACE SELECTOR ── */
+    .surf-selector label { font-size: .85rem; font-weight: 700; color: var(--muted); display: block; margin-bottom: 4px; }
+    .surf-selector select {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 15px;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 600;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+      appearance: auto;
+      -webkit-appearance: auto;
+    }
+    .surf-selector select:focus { border-color: var(--blue-mid); }
+
+    /* ── SURFACE INFO BOX ── */
+    #surfaceInfo {
+      background: #f0f5ff;
+      border: 1px solid #c8d8f8;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: .8rem;
+      color: #2c3e65;
+      line-height: 1.5;
+    }
+
+    /* ── EQUATIONS ── */
+    .eq-box {
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+      overflow: auto;
+    }
+    .eq-box-general {
+      background: var(--code-bg);
+      border: 1px solid #1e3a5f;
+    }
+    .eq-box-general mjx-container, .eq-box-general mjx-container * { color: #e8f4fd !important; }
+    .eq-box-dynamic {
+      background: #001e3c;
+      border: 1px solid var(--blue);
+    }
+    .eq-box-dynamic mjx-container, .eq-box-dynamic mjx-container * { color: var(--code-fg) !important; }
+    .eq-label {
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .eq-box-general .eq-label { color: #8ab4cc; }
+    .eq-box-dynamic .eq-label { color: #4fc3f7; }
+
+    /* ── SLIDERS ── */
+    .param-row {
+      display: grid;
+      grid-template-columns: 30px 1fr 70px;
+      gap: 8px;
+      align-items: center;
+    }
+    .pname { font-weight: 800; color: var(--blue); font-size: .95rem; }
+    input[type="range"] { width: 100%; accent-color: var(--blue); }
+    input[type="number"] {
+      width: 70px;
+      padding: 5px 7px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      font-size: .88rem;
+      font-family: 'IBM Plex Mono', monospace;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    input[type="number"]:focus { border-color: var(--blue-mid); }
+    .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      background: var(--blue);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: .85rem;
+      font-family: 'IBM Plex Sans', sans-serif;
+      transition: background .15s, transform .1s;
+      box-shadow: 0 3px 8px rgba(0,0,0,.12);
+    }
+    button:hover { background: var(--blue-mid); transform: translateY(-1px); }
+    button.secondary { background: #546e7a; }
+    button.secondary:hover { background: #37474f; }
+    button.accent { background: var(--orange); }
+    button.accent:hover { background: #bf360c; }
+
+    /* ── POINT SECTION ── */
+    .point-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field label { display: block; font-size: .78rem; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+    .field input[type="number"] { width: 100%; }
+    #zCalcDisplay {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: .88rem;
+      font-family: 'IBM Plex Mono', monospace;
+      text-align: center;
+      min-height: 32px;
+    }
+
+    /* ── TOGGLE ROW ── */
+    .tog { display: flex; align-items: center; gap: 8px; }
+    .tog input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--blue); cursor: pointer; }
+    .tog label { font-size: .85rem; font-weight: 600; color: var(--text); cursor: pointer; }
+
+    /* ── DERIVADAS ── */
+    .deriv-section { display: flex; flex-direction: column; gap: 8px; }
+    .deriv-part {
+      background: #f8fbf8;
+      border: 1px solid var(--green-bdr);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+    .deriv-part-hd {
+      background: var(--green-bg);
+      padding: 5px 10px;
+      font-size: .75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--green);
+      border-bottom: 1px solid var(--green-bdr);
+    }
+    .mathline {
+      padding: 8px 10px;
+      overflow-x: auto;
+      min-height: 34px;
+    }
+    .mathline mjx-container, .mathline mjx-container * { color: #0a3d24 !important; }
+
+    .interp-box {
+      background: var(--orange-bg);
+      border: 1px solid var(--orange-bdr);
+      border-radius: 11px;
+      padding: 9px 12px;
+    }
+    .interp-box .ib-title { font-size: .77rem; font-weight: 800; color: var(--orange); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 5px; }
+    .interp-box .ib-body { font-size: .8rem; color: #4e2c00; line-height: 1.55; }
+
+    .tangent-box {
+      background: #fff8f0;
+      border: 1px solid #ffcc80;
+      border-radius: 11px;
+      overflow: hidden;
+    }
+    .tangent-box .tb-hd {
+      background: #fff3e0;
+      border-bottom: 1px solid #ffcc80;
+      padding: 5px 10px;
+      font-size: .75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: #bf360c;
+    }
+
+    .implicit-notice {
+      background: #fafafa;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: .82rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* ── OBSERVE PANEL ── */
+    .observe-box {
+      background: var(--yellow-lt);
+      border: 1px solid #ffe082;
+      border-radius: 12px;
+      padding: 10px 13px;
+    }
+    .observe-box .ob-title {
+      font-size: .78rem;
+      font-weight: 800;
+      color: #7b5000;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .observe-box ul {
+      padding-left: 16px;
+      font-size: .8rem;
+      color: #4a3000;
+      line-height: 1.7;
+    }
+
+    /* ── SCROLLBAR ── */
+    #sidebar::-webkit-scrollbar { width: 6px; }
+    #sidebar::-webkit-scrollbar-track { background: var(--bg); }
+    #sidebar::-webkit-scrollbar-thumb { background: #b0c0d8; border-radius: 3px; }
+
+    @media (max-width: 700px) {
+      #sidebar { width: 100%; max-height: 50vh; }
+      .main { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="hd-left">
+    <div class="title">🔬 Laboratorio Interactivo de Superficies Cuádricas</div>
+    <div class="subtitle">Desarrollado por: <strong>Edwin Yesidh Ríos Contreras</strong> — Docente UDI &nbsp;·&nbsp; Matemáticas III</div>
+  </div>
+  <div class="hd-badge">Cálculo III · UDI</div>
+</header>
+
+<div class="main">
+  <!-- ═══════════════ SIDEBAR ═══════════════ -->
+  <div id="sidebar">
+
+    <!-- Selector -->
+    <div class="card">
+      <div class="card-header">
+        <div class="ch-title"><span class="icon">📐</span> Selecciona la superficie</div>
+      </div>
+      <div class="card-body surf-selector">
+        <label for="surfaceType">Tipo de superficie cuádrica:</label>
+        <select id="surfaceType"></select>
+        <div id="surfaceInfo" class="hint"></div>
+      </div>
+    </div>
+
+    <!-- Ecuación general -->
+    <div class="card">
+      <div class="card-header">
+        <div class="ch-title"><span class="icon">📋</span> Ecuación general</div>
+      </div>
+      <div class="card-body">
+        <div class="eq-box eq-box-general">
+          <div class="eq-label">Forma simbólica</div>
+          <div id="equationGeneral"></div>
+        </div>
+        <div class="hint">Forma general donde se aprecia la posición de cada constante.</div>
+      </div>
+    </div>
+
+    <!-- Ecuación dinámica -->
+    <div class="card">
+      <div class="card-header">
+        <div class="ch-title"><span class="icon">⚡</span> Ecuación con valores actuales</div>
+      </div>
+      <div class="card-body">
+        <div class="eq-box eq-box-dynamic">
+          <div class="eq-label">Se actualiza en tiempo real</div>
+          <div id="equationDynamic"></div>
+        </div>
+        <div class="hint">Cambia cuando mueves los sliders. Observa cómo se transforma la ecuación.</div>
+      </div>
+    </div>
+
+    <!-- Constantes / Parámetros -->
+    <div class="card">
+      <div class="card-header">
+        <div class="ch-title"><span class="icon">🎛️</span> Constantes y parámetros</div>
+        <span style="font-size:.75rem;font-weight:700;color:var(--muted)">mueve los sliders</span>
+      </div>
+      <div class="card-body">
+        <div id="params"></div>
+        <div class="btnrow" style="margin-top:6px">
+          <button class="secondary" id="resetBtn" type="button">↩ Restablecer</button>
+          <button id="fitBtn" type="button">🔍 Auto-encuadrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Punto de análisis -->
+    <div class="card">
+      <div class="card-header">
+        <div class="ch-title"><span class="icon">📍</span> Punto de análisis</div>
+      </div>
+      <div class="card-body">
+        <div class="hint">Haz <strong>clic sobre la superficie</strong> para seleccionar un punto, o ingresa (x, y) manualmente.</div>
+        <div class="point-fields">
+          <div class="field"><label for="px">x</label><input id="px" type="number" step="0.1" value="0"></div>
+          <div class="field"><label for="py">y</label><input id="py" type="number" step="0.1" value="0"></div>
+        </div>
+        <div id="zCalcDisplay">z = —</div>
+        <div class="btnrow">
+          <button id="applyPointBtn" type="button" class="accent">📌 Aplicar punto</button>
+          <button id="clearPointBtn" type="button" class="secondary">✕ Limpiar</button>
+        </div>
+        <div class="hint">Para <em>z = f(x,y)</em>, el valor de z se calcula automáticamente.</div>
+      </div>
+    </div>
+
+    <!-- Opciones visuales -->
+    <div class="card">
+      <div class="card-header">
+        <div class="ch-title"><span class="icon">👁️</span> Opciones de visualización</div>
+      </div>
+      <div class="card-body">
+        <div class="tog"><input type="checkbox" id="showPartials" checked><label for="showPartials">Mostrar derivadas parciales</label></div>
+        <div class="tog"><input type="checkbox" id="showTangent"><label for="showTangent">Mostrar plano tangente <em>(z=f(x,y))</em></label></div>
+        <div class="tog"><input type="checkbox" id="showGradient"><label for="showGradient">Mostrar vector de cambio / gradiente</label></div>
+      </div>
+    </div>
+
+    <!-- Derivadas parciales -->
+    <div class="card" id="derivCard">
+      <div class="card-header">
+        <div class="ch-title"><span class="icon">∂</span> Derivadas parciales</div>
+      </div>
+      <div class="card-body deriv-section" id="derivBody">
+        <!-- filled dynamically -->
+      </div>
+    </div>
+
+    <!-- Qué observar -->
+    <div class="observe-box" id="observeBox">
+      <div class="ob-title">🔎 ¿Qué observar?</div>
+      <ul id="observeList"></ul>
+    </div>
+
+    <!-- Guía de laboratorio hint -->
+    <div class="card">
+      <div class="card-header">
+        <div class="ch-title"><span class="icon">📓</span> Ideas para la guía de laboratorio</div>
+      </div>
+      <div class="card-body">
+        <div class="hint" style="color:#1a3a1a">
+          <strong style="color:var(--green)">✅ Actividades sugeridas:</strong><br/>
+          1. Compara la ecuación general y la ecuación con valores.<br/>
+          2. Modifica una constante y describe el cambio en la forma.<br/>
+          3. Selecciona un punto y lee las coordenadas.<br/>
+          4. Interpreta ∂z/∂x y ∂z/∂y usando el plano tangente.<br/>
+          5. Mueve el punto y observa cómo cambian las derivadas.
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <!-- ═══════════════ END SIDEBAR ═══════════════ -->
+
+  <!-- PLOT AREA -->
+  <div id="plotWrap">
+    <div id="bigPointBar">
+      <div class="dot"></div>
+      <span class="coords" id="coordText">Punto seleccionado: —</span>
+    </div>
+    <div id="plot"></div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════
+   UTILITIES
+════════════════════════════════════════════════ */
+function fmt(n) {
+  const v = Math.round(n * 1000) / 1000;
+  return (Object.is(v, -0) ? 0 : v).toString();
+}
+function linspace(a, b, n) {
+  const arr = [], step = (b - a) / (n - 1);
+  for (let i = 0; i < n; i++) arr.push(a + i * step);
+  return arr;
+}
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+let _mjxQueue = Promise.resolve();
+function renderMath(el, latex) {
+  el.innerHTML = `\\(${latex}\\)`;
+  _mjxQueue = _mjxQueue.then(() =>
+    window.MathJax && window.MathJax.typesetPromise ? window.MathJax.typesetPromise([el]) : Promise.resolve()
+  );
+}
+
+/* ════════════════════════════════════════════════
+   GEOMETRY GENERATORS
+════════════════════════════════════════════════ */
+function paramElipsoide(a, b, c) {
+  const n = 70, theta = linspace(0, Math.PI, n), phi = linspace(0, 2 * Math.PI, n), X = [], Y = [], Z = [];
+  for (let i = 0; i < n; i++) {
+    const xr = [], yr = [], zr = [];
+    for (let j = 0; j < n; j++) {
+      xr.push(a * Math.sin(theta[i]) * Math.cos(phi[j]));
+      yr.push(b * Math.sin(theta[i]) * Math.sin(phi[j]));
+      zr.push(c * Math.cos(theta[i]));
+    }
+    X.push(xr); Y.push(yr); Z.push(zr);
+  }
+  const range = Math.max(a, b, c) * 1.35;
+  return { X, Y, Z, domain: { xmin: -range, xmax: range, ymin: -range, ymax: range, zmin: -range, zmax: range }, extra: [] };
+}
+function graphZofXY(f, domain, extraFn) {
+  const n = 70, xs = linspace(domain.xmin, domain.xmax, n), ys = linspace(domain.ymin, domain.ymax, n), X = [], Y = [], Z = [];
+  for (let i = 0; i < n; i++) {
+    const xr = [], yr = [], zr = [];
+    for (let j = 0; j < n; j++) { const x = xs[i], y = ys[j]; xr.push(x); yr.push(y); zr.push(f(x, y)); }
+    X.push(xr); Y.push(yr); Z.push(zr);
+  }
+  return { X, Y, Z, domain: { ...domain }, extra: extraFn ? extraFn(domain) : [] };
+}
+function guideSaddle(p, domain) {
+  const t = linspace(domain.xmin, domain.xmax, 220), x1 = t, y1 = t.map(() => 0), z1 = t.map(x => p.k * (0 - (x * x) / (p.a * p.a)));
+  const x2 = t.map(() => 0), y2 = t, z2 = t.map(y => p.k * ((y * y) / (p.b * p.b) - 0));
+  return [
+    { type: 'scatter3d', mode: 'lines', x: x1, y: y1, z: z1, line: { width: 5, color: '#1565c0' }, showlegend: false },
+    { type: 'scatter3d', mode: 'lines', x: x2, y: y2, z: z2, line: { width: 5, color: '#2e7d32' }, showlegend: false }
+  ];
+}
+function paramHyperboloid1(a, b, c) {
+  const n = 70, t = linspace(0, 2 * Math.PI, n), h = linspace(-2.2, 2.2, n), X = [], Y = [], Z = [];
+  for (let i = 0; i < n; i++) {
+    const xr = [], yr = [], zr = [];
+    for (let j = 0; j < n; j++) {
+      const r = Math.sqrt(1 + h[j] * h[j]);
+      xr.push(a * r * Math.cos(t[i])); yr.push(b * r * Math.sin(t[i])); zr.push(c * h[j]);
+    }
+    X.push(xr); Y.push(yr); Z.push(zr);
+  }
+  const range = Math.max(a, b, c) * 2.2;
+  return { X, Y, Z, domain: { xmin: -range, xmax: range, ymin: -range, ymax: range, zmin: -range, zmax: range }, extra: [] };
+}
+function paramHyperboloid2(a, b, c) {
+  const n = 70, t = linspace(0, 2 * Math.PI, n), h = linspace(1.05, 2.8, n), surfaces = [];
+  [-1, 1].forEach(sgn => {
+    const X = [], Y = [], Z = [];
+    for (let i = 0; i < n; i++) {
+      const xr = [], yr = [], zr = [];
+      for (let j = 0; j < n; j++) {
+        const r = Math.sqrt(h[j] * h[j] - 1);
+        xr.push(a * r * Math.cos(t[i])); yr.push(b * r * Math.sin(t[i])); zr.push(c * h[j] * sgn);
+      }
+      X.push(xr); Y.push(yr); Z.push(zr);
+    }
+    surfaces.push({ X, Y, Z });
+  });
+  const range = Math.max(a, b, c) * 3;
+  return { multi: surfaces, domain: { xmin: -range, xmax: range, ymin: -range, ymax: range, zmin: -range, zmax: range }, extra: [] };
+}
+function paramConeElliptic(a, b, k) {
+  const n = 70, t = linspace(0, 2 * Math.PI, n), r = linspace(0, 3, n), surfaces = [];
+  [-1, 1].forEach(sgn => {
+    const X = [], Y = [], Z = [];
+    for (let i = 0; i < n; i++) {
+      const xr = [], yr = [], zr = [];
+      for (let j = 0; j < n; j++) {
+        const x = a * r[j] * Math.cos(t[i]), y = b * r[j] * Math.sin(t[i]);
+        xr.push(x); yr.push(y); zr.push(sgn * k * r[j]);
+      }
+      X.push(xr); Y.push(yr); Z.push(zr);
+    }
+    surfaces.push({ X, Y, Z });
+  });
+  const range = Math.max(a, b) * 3.2;
+  return { multi: surfaces, domain: { xmin: -range, xmax: range, ymin: -range, ymax: range, zmin: -range, zmax: range }, extra: [] };
+}
+function paramEllipticCylinder(a, b, L) {
+  const n = 70, t = linspace(0, 2 * Math.PI, n), z = linspace(-L / 2, L / 2, n), X = [], Y = [], Z = [];
+  for (let i = 0; i < n; i++) {
+    const xr = [], yr = [], zr = [];
+    for (let j = 0; j < n; j++) { xr.push(a * Math.cos(t[i])); yr.push(b * Math.sin(t[i])); zr.push(z[j]); }
+    X.push(xr); Y.push(yr); Z.push(zr);
+  }
+  const range = Math.max(a, b, L / 2) * 1.4;
+  return { X, Y, Z, domain: { xmin: -range, xmax: range, ymin: -range, ymax: range, zmin: -range, zmax: range }, extra: [] };
+}
+function paramHyperbolicCylinder(a, b, L) {
+  const n = 70, u = linspace(-2.2, 2.2, n), z = linspace(-L / 2, L / 2, n), surfaces = [];
+  [-1, 1].forEach(sgn => {
+    const X = [], Y = [], Z = [];
+    for (let i = 0; i < n; i++) {
+      const xr = [], yr = [], zr = [], x = sgn * a * Math.cosh(u[i]), yBase = b * Math.sinh(u[i]);
+      for (let j = 0; j < n; j++) { xr.push(x); yr.push(yBase); zr.push(z[j]); }
+      X.push(xr); Y.push(yr); Z.push(zr);
+    }
+    surfaces.push({ X, Y, Z });
+  });
+  const range = Math.max(a * Math.cosh(2.2), b * Math.sinh(2.2), L / 2) * 1.2;
+  return { multi: surfaces, domain: { xmin: -range, xmax: range, ymin: -range, ymax: range, zmin: -range, zmax: range }, extra: [] };
+}
+function paramParabolicCylinder(a, L) {
+  const n = 70, y = linspace(-3, 3, n), z = linspace(-L / 2, L / 2, n), X = [], Y = [], Z = [];
+  for (let i = 0; i < n; i++) {
+    const xr = [], yr = [], zr = [], x = (y[i] * y[i]) / (a * a);
+    for (let j = 0; j < n; j++) { xr.push(x); yr.push(y[i]); zr.push(z[j]); }
+    X.push(xr); Y.push(yr); Z.push(zr);
+  }
+  const range = Math.max((9 / (a * a)), 3, L / 2) * 1.3;
+  return { X, Y, Z, domain: { xmin: -range * 0.2, xmax: range, ymin: -range, ymax: range, zmin: -range, zmax: range }, extra: [] };
+}
+
+/* ════════════════════════════════════════════════
+   SURFACE CATALOGUE
+════════════════════════════════════════════════ */
+const SURFACES = {
+  elipsoide: {
+    name: "Elipsoide",
+    info: "Generalización tridimensional de la elipse. Tres semiejes a, b, c. Cuando a=b=c es una esfera.",
+    observe: ["¿Qué le pasa a la forma cuando a=b=c?", "Aumenta solo c: ¿qué eje se estira?", "¿Cuántos planos de simetría tiene?"],
+    params: [{ key: "a", label: "a", min: 0.5, max: 6, step: 0.1, value: 3 }, { key: "b", label: "b", min: 0.5, max: 6, step: 0.1, value: 2 }, { key: "c", label: "c", min: 0.5, max: 6, step: 0.1, value: 1.5 }],
+    generalEq: () => `\\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}+\\dfrac{z^2}{c^2}=1`,
+    dynamicEq: p => `\\dfrac{x^2}{${fmt(p.a)}^2}+\\dfrac{y^2}{${fmt(p.b)}^2}+\\dfrac{z^2}{${fmt(p.c)}^2}=1`,
+    type: 'implicit',
+    generate: p => paramElipsoide(p.a, p.b, p.c)
+  },
+  esfera: {
+    name: "Esfera",
+    info: "Caso particular del elipsoide con a=b=c=R. Todos los puntos a distancia R del origen.",
+    observe: ["¿Cambia la forma al aumentar R?", "Observa la simetría total respecto al origen."],
+    params: [{ key: "R", label: "R", min: 0.5, max: 6, step: 0.1, value: 2.5 }],
+    generalEq: () => `x^2+y^2+z^2=R^2`,
+    dynamicEq: p => `x^2+y^2+z^2=${fmt(p.R)}^2`,
+    type: 'implicit',
+    generate: p => paramElipsoide(p.R, p.R, p.R)
+  },
+  paraboloide_e: {
+    name: "Paraboloide elíptico",
+    info: "Superficie con forma de tazón o cúpula. Secciones horizontales son elipses; secciones verticales son parábolas.",
+    observe: ["¿Para qué valores de k es más 'abierto'?", "Varía a y b: ¿cuándo la base es circular?", "Selecciona el vértice (0,0): ¿qué valen las derivadas?"],
+    params: [{ key: "a", label: "a", min: 0.5, max: 6, step: 0.1, value: 1.2 }, { key: "b", label: "b", min: 0.5, max: 6, step: 0.1, value: 1.0 }, { key: "k", label: "k", min: 0.2, max: 3, step: 0.1, value: 1.0 }],
+    generalEq: () => `z=k\\left(\\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}\\right)`,
+    dynamicEq: p => `z=${fmt(p.k)}\\left(\\dfrac{x^2}{${fmt(p.a)}^2}+\\dfrac{y^2}{${fmt(p.b)}^2}\\right)`,
+    type: 'explicit',
+    f: (x, y, p) => p.k * ((x * x) / (p.a * p.a) + (y * y) / (p.b * p.b)),
+    fx: (x, y, p) => p.k * (2 * x / (p.a * p.a)),
+    fy: (x, y, p) => p.k * (2 * y / (p.b * p.b)),
+    fxTex: p => `\\dfrac{\\partial z}{\\partial x}=\\dfrac{2k\\,x}{a^2}=\\dfrac{${fmt(2*p.k)}x}{${fmt(p.a*p.a)}}`,
+    fyTex: p => `\\dfrac{\\partial z}{\\partial y}=\\dfrac{2k\\,y}{b^2}=\\dfrac{${fmt(2*p.k)}y}{${fmt(p.b*p.b)}}`,
+    interpX: "Mide la pendiente de la superficie en dirección x: cuán rápido sube o baja si te mueves a lo largo del eje x.",
+    interpY: "Mide la pendiente en dirección y: cuán rápido sube o baja si te mueves a lo largo del eje y.",
+    generate: p => graphZofXY((x, y) => p.k * ((x * x) / (p.a * p.a) + (y * y) / (p.b * p.b)), { xmin: -2.8, xmax: 2.8, ymin: -2.8, ymax: 2.8 })
+  },
+  paraboloide_h: {
+    name: "Paraboloide hiperbólico (silla de montar)",
+    info: "Tiene un punto de silla: mínimo en una dirección y máximo en la otra. Las derivadas en el punto de silla son ambas cero.",
+    observe: ["Selecciona el punto (0,0): ¿qué pasa con las derivadas?", "¿La silla es mínimo o máximo?", "Las líneas azul/verde son las curvas características."],
+    params: [{ key: "a", label: "a", min: 0.5, max: 6, step: 0.1, value: 1.2 }, { key: "b", label: "b", min: 0.5, max: 6, step: 0.1, value: 1.2 }, { key: "k", label: "k", min: 0.2, max: 3, step: 0.1, value: 1.0 }],
+    generalEq: () => `z=k\\left(\\dfrac{y^2}{b^2}-\\dfrac{x^2}{a^2}\\right)`,
+    dynamicEq: p => `z=${fmt(p.k)}\\left(\\dfrac{y^2}{${fmt(p.b)}^2}-\\dfrac{x^2}{${fmt(p.a)}^2}\\right)`,
+    type: 'explicit',
+    f: (x, y, p) => p.k * ((y * y) / (p.b * p.b) - (x * x) / (p.a * p.a)),
+    fx: (x, y, p) => -p.k * (2 * x / (p.a * p.a)),
+    fy: (x, y, p) => p.k * (2 * y / (p.b * p.b)),
+    fxTex: p => `\\dfrac{\\partial z}{\\partial x}=-\\dfrac{2k\\,x}{a^2}=\\dfrac{${fmt(-2*p.k)}x}{${fmt(p.a*p.a)}}`,
+    fyTex: p => `\\dfrac{\\partial z}{\\partial y}=\\dfrac{2k\\,y}{b^2}=\\dfrac{${fmt(2*p.k)}y}{${fmt(p.b*p.b)}}`,
+    interpX: "Negativo: la superficie desciende al moverse en +x. La pendiente en x indica la dirección 'cuesta abajo' del valle.",
+    interpY: "Positivo en y>0: la superficie asciende. Indica el lado de la 'colina' en dirección y.",
+    generate: p => graphZofXY((x, y) => p.k * ((y * y) / (p.b * p.b) - (x * x) / (p.a * p.a)), { xmin: -3, xmax: 3, ymin: -3, ymax: 3 }, domain => guideSaddle(p, domain))
+  },
+  hiper_1: {
+    name: "Hiperboloide (1 hoja)",
+    info: "Superficie conexa que se estrecha en la cintura. Secciones horizontales son elipses; secciones verticales son hipérbolas.",
+    observe: ["Reduce c para hacer la cintura más estrecha.", "¿Qué pasa si a=b? ¿Qué figura resulta?"],
+    params: [{ key: "a", label: "a", min: 0.5, max: 6, step: 0.1, value: 1.8 }, { key: "b", label: "b", min: 0.5, max: 6, step: 0.1, value: 1.4 }, { key: "c", label: "c", min: 0.5, max: 6, step: 0.1, value: 1.2 }],
+    generalEq: () => `\\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}-\\dfrac{z^2}{c^2}=1`,
+    dynamicEq: p => `\\dfrac{x^2}{${fmt(p.a)}^2}+\\dfrac{y^2}{${fmt(p.b)}^2}-\\dfrac{z^2}{${fmt(p.c)}^2}=1`,
+    type: 'implicit',
+    generate: p => paramHyperboloid1(p.a, p.b, p.c)
+  },
+  hiper_2: {
+    name: "Hiperboloide (2 hojas)",
+    info: "Dos partes separadas, simétricas respecto al origen. La diferencia con 1 hoja está en el signo de uno de los términos.",
+    observe: ["Compara con el hiperboloide de 1 hoja: ¿qué cambia en la ecuación?", "¿Cómo cambia la separación entre las hojas al variar c?"],
+    params: [{ key: "a", label: "a", min: 0.5, max: 6, step: 0.1, value: 1.6 }, { key: "b", label: "b", min: 0.5, max: 6, step: 0.1, value: 1.2 }, { key: "c", label: "c", min: 0.5, max: 6, step: 0.1, value: 1.6 }],
+    generalEq: () => `\\dfrac{z^2}{c^2}-\\dfrac{x^2}{a^2}-\\dfrac{y^2}{b^2}=1`,
+    dynamicEq: p => `\\dfrac{z^2}{${fmt(p.c)}^2}-\\dfrac{x^2}{${fmt(p.a)}^2}-\\dfrac{y^2}{${fmt(p.b)}^2}=1`,
+    type: 'implicit',
+    generate: p => paramHyperboloid2(p.a, p.b, p.c)
+  },
+  cono: {
+    name: "Cono cuádrico (elíptico)",
+    info: "Unión de dos conos con vértice en el origen. Secciones horizontales son elipses; secciones verticales, hipérbolas.",
+    observe: ["El vértice está siempre en el origen.", "¿Qué pasa cuando a=b y k=1?"],
+    params: [{ key: "a", label: "a", min: 0.5, max: 6, step: 0.1, value: 1 }, { key: "b", label: "b", min: 0.5, max: 6, step: 0.1, value: 1 }, { key: "k", label: "k", min: 0.2, max: 3, step: 0.1, value: 1 }],
+    generalEq: () => `z^2=k^2\\left(\\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}\\right)`,
+    dynamicEq: p => `z^2=${fmt(p.k)}^2\\left(\\dfrac{x^2}{${fmt(p.a)}^2}+\\dfrac{y^2}{${fmt(p.b)}^2}\\right)`,
+    type: 'implicit',
+    generate: p => paramConeElliptic(p.a, p.b, p.k)
+  },
+  cil_eliptico: {
+    name: "Cilindro elíptico",
+    info: "Superficie infinita cuyas secciones horizontales son elipses iguales. No depende de z.",
+    observe: ["La ecuación no contiene z: ¿qué implica eso?", "Cuando a=b, ¿qué cilindro resulta?"],
+    params: [{ key: "a", label: "a", min: 0.5, max: 6, step: 0.1, value: 2 }, { key: "b", label: "b", min: 0.5, max: 6, step: 0.1, value: 1.2 }, { key: "L", label: "L", min: 1, max: 10, step: 0.5, value: 6 }],
+    generalEq: () => `\\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}=1`,
+    dynamicEq: p => `\\dfrac{x^2}{${fmt(p.a)}^2}+\\dfrac{y^2}{${fmt(p.b)}^2}=1`,
+    type: 'implicit',
+    generate: p => paramEllipticCylinder(p.a, p.b, p.L)
+  },
+  cil_hiperbolico: {
+    name: "Cilindro hiperbólico",
+    info: "Superficie cuyas secciones horizontales son hipérbolas iguales. Consta de dos partes separadas.",
+    observe: ["Cada 'hoja' es una hoja del cilindro.", "¿Qué diferencia hay con el cilindro elíptico en la ecuación?"],
+    params: [{ key: "a", label: "a", min: 0.5, max: 6, step: 0.1, value: 1.5 }, { key: "b", label: "b", min: 0.5, max: 6, step: 0.1, value: 1.2 }, { key: "L", label: "L", min: 1, max: 10, step: 0.5, value: 6 }],
+    generalEq: () => `\\dfrac{x^2}{a^2}-\\dfrac{y^2}{b^2}=1`,
+    dynamicEq: p => `\\dfrac{x^2}{${fmt(p.a)}^2}-\\dfrac{y^2}{${fmt(p.b)}^2}=1`,
+    type: 'implicit',
+    generate: p => paramHyperbolicCylinder(p.a, p.b, p.L)
+  },
+  cil_parabolico: {
+    name: "Cilindro parabólico",
+    info: "Superficie cuyas secciones perpendiculares al eje z son parábolas iguales.",
+    observe: ["¿La ecuación depende de z?", "¿Cómo cambia la apertura de la parábola al variar a?"],
+    params: [{ key: "a", label: "a", min: 0.5, max: 6, step: 0.1, value: 1 }, { key: "L", label: "L", min: 1, max: 10, step: 0.5, value: 6 }],
+    generalEq: () => `x=\\dfrac{y^2}{a^2}`,
+    dynamicEq: p => `x=\\dfrac{y^2}{${fmt(p.a)}^2}`,
+    type: 'implicit',
+    generate: p => paramParabolicCylinder(p.a, p.L)
+  },
+  y2_menos_x: {
+    name: "z = py² + qx + r  (generalizada)",
+    info: "Superficie explícita generalizada. Permite explorar libremente cómo p, q y r modifican la curvatura y posición.",
+    observe: ["Pone p=0: ¿qué tipo de superficie resulta?", "¿Cómo afecta q a las derivadas respecto a x?", "Evalúa en (0,0) y observa el plano tangente."],
+    params: [{ key: "p", label: "p", min: -3, max: 3, step: 0.1, value: 1 }, { key: "q", label: "q", min: -3, max: 3, step: 0.1, value: -1 }, { key: "r", label: "r", min: -5, max: 5, step: 0.1, value: 0 }],
+    generalEq: () => `z=p\\,y^2+q\\,x+r`,
+    dynamicEq: p => {
+      const qPart = `${p.q >= 0 ? "+" : ""}${fmt(p.q)}x`, rPart = `${p.r >= 0 ? "+" : ""}${fmt(p.r)}`;
+      return `z=${fmt(p.p)}y^2${qPart}${rPart}`.replaceAll("+-", "-");
+    },
+    type: 'explicit',
+    f: (x, y, p) => p.p * (y * y) + p.q * x + p.r,
+    fx: (x, y, p) => p.q,
+    fy: (x, y, p) => 2 * p.p * y,
+    fxTex: p => `\\dfrac{\\partial z}{\\partial x}=${fmt(p.q)}`,
+    fyTex: p => `\\dfrac{\\partial z}{\\partial y}=2\\cdot${fmt(p.p)}\\,y`,
+    interpX: "La derivada en x es constante (no depende de x ni y), lo que indica una inclinación uniforme en esa dirección.",
+    interpY: "La derivada en y depende linealmente de y: mayor |y|, mayor pendiente.",
+    generate: p => graphZofXY((x, y) => p.p * (y * y) + p.q * x + p.r, { xmin: -3.2, xmax: 3.2, ymin: -3.2, ymax: 3.2 })
+  }
+};
+
+/* ════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════ */
+const state = { key: "elipsoide", params: {}, selectedPoint: null };
+
+/* DOM refs */
+const surfaceTypeEl = document.getElementById("surfaceType");
+const paramsDiv = document.getElementById("params");
+const resetBtn = document.getElementById("resetBtn");
+const fitBtn = document.getElementById("fitBtn");
+const equationGeneralEl = document.getElementById("equationGeneral");
+const equationDynamicEl = document.getElementById("equationDynamic");
+const surfaceInfoEl = document.getElementById("surfaceInfo");
+const observeListEl = document.getElementById("observeList");
+const derivBodyEl = document.getElementById("derivBody");
+const bigPointBar = document.getElementById("bigPointBar");
+const coordText = document.getElementById("coordText");
+const showPartialsEl = document.getElementById("showPartials");
+const showTangentEl = document.getElementById("showTangent");
+const showGradientEl = document.getElementById("showGradient");
+const pxEl = document.getElementById("px");
+const pyEl = document.getElementById("py");
+const applyPointBtn = document.getElementById("applyPointBtn");
+const clearPointBtn = document.getElementById("clearPointBtn");
+const zCalcDisplay = document.getElementById("zCalcDisplay");
+
+/* ════════════════════════════════════════════════
+   DROPDOWN
+════════════════════════════════════════════════ */
+function populateDropdown() {
+  surfaceTypeEl.innerHTML = "";
+  for (const key of Object.keys(SURFACES)) {
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = SURFACES[key].name;
+    surfaceTypeEl.appendChild(opt);
+  }
+}
+
+/* ════════════════════════════════════════════════
+   DEFAULTS
+════════════════════════════════════════════════ */
+function setDefaultsFor(key) {
+  state.key = key;
+  state.params = {};
+  SURFACES[key].params.forEach(p => state.params[p.key] = p.value);
+  state.selectedPoint = null;
+}
+
+/* ════════════════════════════════════════════════
+   SLIDERS
+════════════════════════════════════════════════ */
+function buildSliders() {
+  paramsDiv.innerHTML = "";
+  const s = SURFACES[state.key];
+  if (s.params.length === 0) {
+    paramsDiv.innerHTML = '<div class="hint">Esta superficie no requiere constantes ajustables.</div>';
+    return;
+  }
+  s.params.forEach(p => {
+    const row = document.createElement("div");
+    row.className = "param-row";
+    const name = document.createElement("div");
+    name.className = "pname";
+    name.textContent = p.label;
+    const slider = document.createElement("input");
+    slider.type = "range"; slider.min = p.min; slider.max = p.max; slider.step = p.step; slider.value = state.params[p.key];
+    const num = document.createElement("input");
+    num.type = "number"; num.min = p.min; num.max = p.max; num.step = p.step; num.value = state.params[p.key];
+    const sync = () => {
+      state.params[p.key] = parseFloat(slider.value);
+      num.value = slider.value;
+      if (SURFACES[state.key].type === 'explicit' && state.selectedPoint) {
+        const x = state.selectedPoint.x, y = state.selectedPoint.y;
+        state.selectedPoint.z = SURFACES[state.key].f(x, y, state.params);
+      }
+      updateAll();
+    };
+    const syncBack = () => {
+      let v = parseFloat(num.value);
+      if (Number.isNaN(v)) v = state.params[p.key];
+      v = clamp(v, parseFloat(p.min), parseFloat(p.max));
+      state.params[p.key] = v; slider.value = v; num.value = v;
+      if (SURFACES[state.key].type === 'explicit' && state.selectedPoint) {
+        const x = state.selectedPoint.x, y = state.selectedPoint.y;
+        state.selectedPoint.z = SURFACES[state.key].f(x, y, state.params);
+      }
+      updateAll();
+    };
+    slider.addEventListener("input", sync);
+    num.addEventListener("change", syncBack);
+    row.appendChild(name); row.appendChild(slider); row.appendChild(num);
+    paramsDiv.appendChild(row);
+  });
+}
+
+/* ════════════════════════════════════════════════
+   POINT MANAGEMENT
+════════════════════════════════════════════════ */
+function setSelectedPoint(x, y, z) {
+  state.selectedPoint = { x, y, z };
+  pxEl.value = fmt(x);
+  pyEl.value = fmt(y);
+  bigPointBar.classList.add("has-point");
+  coordText.textContent = `Punto seleccionado:  (${fmt(x)},  ${fmt(y)},  ${fmt(z)})`;
+  zCalcDisplay.textContent = `z = ${fmt(z)}`;
+}
+function clearSelectedPoint() {
+  state.selectedPoint = null;
+  bigPointBar.classList.remove("has-point");
+  coordText.textContent = "Punto seleccionado: —";
+  zCalcDisplay.textContent = "z = —";
+}
+
+/* ════════════════════════════════════════════════
+   EQUATIONS
+════════════════════════════════════════════════ */
+function updateEquations() {
+  const s = SURFACES[state.key];
+  renderMath(equationGeneralEl, s.generalEq());
+  renderMath(equationDynamicEl, s.dynamicEq(state.params));
+}
+
+/* ════════════════════════════════════════════════
+   SURFACE INFO & OBSERVE
+════════════════════════════════════════════════ */
+function updateSurfaceInfo() {
+  const s = SURFACES[state.key];
+  surfaceInfoEl.textContent = s.info || "";
+  observeListEl.innerHTML = "";
+  (s.observe || []).forEach(item => {
+    const li = document.createElement("li");
+    li.textContent = item;
+    observeListEl.appendChild(li);
+  });
+}
+
+/* ════════════════════════════════════════════════
+   DERIVATIVES PANEL
+════════════════════════════════════════════════ */
+function buildDerivDiv(id, labelHtml, content, isGreen = true) {
+  const part = document.createElement("div");
+  part.className = "deriv-part";
+  const hd = document.createElement("div");
+  hd.className = "deriv-part-hd";
+  hd.innerHTML = labelHtml;
+  const line = document.createElement("div");
+  line.className = "mathline";
+  line.id = id;
+  part.appendChild(hd);
+  part.appendChild(line);
+  return { wrapper: part, line };
+}
+
+let _derivLineGeneral = null, _derivLineEvaluated = null, _tangentLine = null;
+
+function rebuildDerivPanel() {
+  derivBodyEl.innerHTML = "";
+  const s = SURFACES[state.key];
+
+  if (!showPartialsEl.checked) return;
+
+  if (s.type !== 'explicit') {
+    const notice = document.createElement("div");
+    notice.className = "implicit-notice";
+    notice.innerHTML = `<strong>ℹ️ Nota:</strong> El análisis de derivadas parciales está disponible para superficies del tipo <em>z = f(x, y)</em>. Selecciona el paraboloide elíptico, hiperbólico o la superficie generalizada.`;
+    derivBodyEl.appendChild(notice);
+    return;
+  }
+
+  // Interpretation
+  const interp = document.createElement("div");
+  interp.className = "interp-box";
+  interp.innerHTML = `<div class="ib-title">💡 Interpretación geométrica</div>
+    <div class="ib-body">
+      <strong>∂z/∂x:</strong> ${s.interpX || "Pendiente de la superficie en dirección del eje x, con y fijo."}<br/>
+      <strong>∂z/∂y:</strong> ${s.interpY || "Pendiente de la superficie en dirección del eje y, con x fijo."}
+    </div>`;
+  derivBodyEl.appendChild(interp);
+
+  // General derivatives
+  const g = buildDerivDiv("dg_fx", "📐 Derivadas parciales (expresión general)", "");
+  _derivLineGeneral = g.line;
+  derivBodyEl.appendChild(g.wrapper);
+
+  // Evaluated
+  const e = buildDerivDiv("dg_eval", "📌 Derivadas evaluadas en el punto seleccionado", "");
+  _derivLineEvaluated = e.line;
+  derivBodyEl.appendChild(e.wrapper);
+
+  // Tangent plane
+  const tb = document.createElement("div");
+  tb.className = "tangent-box";
+  tb.innerHTML = `<div class="tb-hd">🟠 Plano tangente en el punto</div>`;
+  _tangentLine = document.createElement("div");
+  _tangentLine.className = "mathline";
+  tb.appendChild(_tangentLine);
+  derivBodyEl.appendChild(tb);
+}
+
+function updateDerivContent() {
+  if (!showPartialsEl.checked || SURFACES[state.key].type !== 'explicit') return;
+  if (!_derivLineGeneral) return;
+  const s = SURFACES[state.key];
+
+  renderMath(_derivLineGeneral, `${s.fxTex(state.params)} \\qquad ${s.fyTex(state.params)}`);
+
+  if (!state.selectedPoint) {
+    renderMath(_derivLineEvaluated, `\\text{Selecciona un punto para evaluar } \\partial z/\\partial x \\text{ y } \\partial z/\\partial y`);
+    if (_tangentLine) renderMath(_tangentLine, `\\text{Activa "Plano tangente" para visualizarlo en la gráfica.}`);
+    return;
+  }
+
+  const { x: x0, y: y0, z: z0 } = state.selectedPoint;
+  const fx0 = s.fx(x0, y0, state.params), fy0 = s.fy(x0, y0, state.params);
+
+  renderMath(_derivLineEvaluated,
+    `\\left.\\dfrac{\\partial z}{\\partial x}\\right|_{(${fmt(x0)},\\,${fmt(y0)})} = ${fmt(fx0)} \\qquad \\left.\\dfrac{\\partial z}{\\partial y}\\right|_{(${fmt(x0)},\\,${fmt(y0)})} = ${fmt(fy0)}`
+  );
+
+  if (_tangentLine) {
+    if (showTangentEl.checked) {
+      const tangentLatex = `z - ${fmt(z0)} = ${fmt(fx0)}(x-${fmt(x0)}) + ${fmt(fy0)}(y-${fmt(y0)})`;
+      renderMath(_tangentLine, `\\text{Plano: } ${tangentLatex}`);
+    } else {
+      renderMath(_tangentLine, `\\text{Activa "Mostrar plano tangente" para visualizarlo en la gráfica.}`);
+    }
+  }
+}
+
+/* ════════════════════════════════════════════════
+   PLOT HELPERS
+════════════════════════════════════════════════ */
+function makeSurfaceTrace(X, Y, Z) {
+  return { type: "surface", x: X, y: Y, z: Z, colorscale: "Viridis", showscale: false, opacity: 0.97 };
+}
+function tangentPlaneTrace(s, pnt, domain) {
+  const x0 = pnt.x, y0 = pnt.y, z0 = pnt.z;
+  const fx0 = s.fx(x0, y0, state.params), fy0 = s.fy(x0, y0, state.params);
+  const dx = (domain.xmax - domain.xmin) * 0.18, dy = (domain.ymax - domain.ymin) * 0.18;
+  const xs = linspace(x0 - dx, x0 + dx, 12), ys = linspace(y0 - dy, y0 + dy, 12);
+  const X = [], Y = [], Z = [];
+  for (let i = 0; i < xs.length; i++) {
+    const xr = [], yr = [], zr = [];
+    for (let j = 0; j < ys.length; j++) {
+      xr.push(xs[i]); yr.push(ys[j]); zr.push(z0 + fx0 * (xs[i] - x0) + fy0 * (ys[j] - y0));
+    }
+    X.push(xr); Y.push(yr); Z.push(zr);
+  }
+  return { type: 'surface', x: X, y: Y, z: Z, opacity: 0.5, showscale: false, colorscale: [[0, '#ffb74d'], [1, '#ffb74d']], name: 'Plano tangente' };
+}
+function gradientTrace(s, pnt, domain) {
+  const x0 = pnt.x, y0 = pnt.y, z0 = pnt.z;
+  const fx0 = s.fx(x0, y0, state.params), fy0 = s.fy(x0, y0, state.params);
+  const scale = Math.max((domain.xmax - domain.xmin), (domain.ymax - domain.ymin)) * 0.12;
+  const x1 = x0 + scale, y1 = y0 + scale, z1 = z0 + fx0 * scale + fy0 * scale;
+  return { type: 'scatter3d', mode: 'lines+markers', x: [x0, x1], y: [y0, y1], z: [z0, z1], line: { width: 8, color: '#d81b60' }, marker: { size: [4, 6], color: '#d81b60' }, showlegend: false, name: 'Gradiente' };
+}
+function pointTrace(pnt) {
+  return { type: 'scatter3d', mode: 'markers', x: [pnt.x], y: [pnt.y], z: [pnt.z], marker: { size: 7, color: '#d50000', symbol: 'circle' }, showlegend: false, name: 'Punto' };
+}
+
+/* ════════════════════════════════════════════════
+   DRAW PLOT
+════════════════════════════════════════════════ */
+function drawPlot() {
+  const s = SURFACES[state.key], result = s.generate(state.params), data = [];
+  if (result.multi) {
+    result.multi.forEach(m => data.push(makeSurfaceTrace(m.X, m.Y, m.Z)));
+  } else {
+    data.push(makeSurfaceTrace(result.X, result.Y, result.Z));
+  }
+  if (result.extra && result.extra.length) result.extra.forEach(t => data.push(t));
+  if (state.selectedPoint) {
+    data.push(pointTrace(state.selectedPoint));
+    if (s.type === 'explicit' && showTangentEl.checked) data.push(tangentPlaneTrace(s, state.selectedPoint, result.domain));
+    if (s.type === 'explicit' && showGradientEl.checked) data.push(gradientTrace(s, state.selectedPoint, result.domain));
+  }
+  const layout = {
+    margin: { t: 0, l: 0, r: 0, b: 0 },
+    scene: {
+      xaxis: { title: "x", gridcolor: "#e0e0e0", backgroundcolor: "#f8faff", showbackground: true },
+      yaxis: { title: "y", gridcolor: "#e0e0e0", backgroundcolor: "#f5fff5", showbackground: true },
+      zaxis: { title: "z", gridcolor: "#e0e0e0", backgroundcolor: "#fff8f0", showbackground: true },
+      aspectmode: "cube",
+      bgcolor: "#ffffff"
+    },
+    paper_bgcolor: "#ffffff"
+  };
+  Plotly.newPlot("plot", data, layout, { displayModeBar: true, responsive: true }).then(gd => {
+    if (result.domain) {
+      Plotly.relayout(gd, {
+        "scene.xaxis.range": [result.domain.xmin, result.domain.xmax],
+        "scene.yaxis.range": [result.domain.ymin, result.domain.ymax],
+        "scene.zaxis.range": [result.domain.zmin, result.domain.zmax]
+      });
+    }
+    gd.on('plotly_click', function (ev) {
+      if (!ev || !ev.points || !ev.points.length) return;
+      const pt = ev.points[0], x = pt.x, y = pt.y, z = pt.z;
+      if (typeof x === 'number' && typeof y === 'number' && typeof z === 'number') {
+        setSelectedPoint(x, y, z);
+        updateDerivContent();
+        drawPlot();
+      }
+    });
+  });
+}
+
+/* ════════════════════════════════════════════════
+   UPDATE ALL
+════════════════════════════════════════════════ */
+function updateAll() {
+  updateEquations();
+  updateSurfaceInfo();
+  rebuildDerivPanel();
+  updateDerivContent();
+  drawPlot();
+}
+
+/* ════════════════════════════════════════════════
+   EVENTS
+════════════════════════════════════════════════ */
+surfaceTypeEl.addEventListener("change", () => {
+  setDefaultsFor(surfaceTypeEl.value);
+  buildSliders();
+  clearSelectedPoint();
+  updateAll();
+});
+resetBtn.addEventListener("click", () => {
+  setDefaultsFor(state.key);
+  buildSliders();
+  clearSelectedPoint();
+  updateAll();
+});
+fitBtn.addEventListener("click", () => drawPlot());
+showPartialsEl.addEventListener("change", () => { rebuildDerivPanel(); updateDerivContent(); });
+showTangentEl.addEventListener("change", updateAll);
+showGradientEl.addEventListener("change", updateAll);
+
+clearPointBtn.addEventListener("click", () => {
+  clearSelectedPoint();
+  updateDerivContent();
+  drawPlot();
+});
+
+applyPointBtn.addEventListener("click", () => {
+  const x = parseFloat(pxEl.value), y = parseFloat(pyEl.value), s = SURFACES[state.key];
+  if (Number.isNaN(x) || Number.isNaN(y)) return;
+  if (s.type === 'explicit') {
+    const z = s.f(x, y, state.params);
+    setSelectedPoint(x, y, z);
+  } else {
+    coordText.textContent = `Punto (${fmt(x)}, ${fmt(y)}) — usa clic sobre la gráfica para superficies implícitas`;
+    bigPointBar.classList.add("has-point");
+    state.selectedPoint = null;
+    zCalcDisplay.textContent = "Solo disponible para z = f(x,y)";
+  }
+  updateDerivContent();
+  drawPlot();
+});
+
+/* px/py live z preview */
+function liveZPreview() {
+  const s = SURFACES[state.key];
+  if (s.type !== 'explicit') { zCalcDisplay.textContent = "z = — (superficie implícita)"; return; }
+  const x = parseFloat(pxEl.value), y = parseFloat(pyEl.value);
+  if (!Number.isNaN(x) && !Number.isNaN(y)) {
+    const z = s.f(x, y, state.params);
+    zCalcDisplay.textContent = `z = ${fmt(z)}`;
+  }
+}
+pxEl.addEventListener("input", liveZPreview);
+pyEl.addEventListener("input", liveZPreview);
+
+/* ════════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════════ */
+function initApp() {
+  if (typeof Plotly === 'undefined') {
+    document.getElementById("plot").innerHTML =
+      '<div style="padding:40px;text-align:center;color:#c62828;font-size:16px;font-weight:700;">' +
+      '&#9888; No se pudo cargar Plotly. Verifica tu conexión a internet y recarga la página.</div>';
+    return;
+  }
+  populateDropdown();
+  setDefaultsFor("elipsoide");
+  surfaceTypeEl.value = "elipsoide";
+  buildSliders();
+  clearSelectedPoint();
+  updateAll();
+}
+window.addEventListener("load", initApp);
+</script>
+</body>
+</html>
